@@ -32,6 +32,13 @@ class SettingsAndAutoConnectTest {
     }
 
     @Test
+    fun `show as Halvopad is on by default and its off choice is saved`() {
+        assertTrue(Settings().showAsHalvopad)
+        val off = Settings(showAsHalvopad = false)
+        assertFalse(SettingsCodec.decode(SettingsCodec.encode(off)).showAsHalvopad)
+    }
+
+    @Test
     fun `nothing saved yet gives the defaults`() {
         assertEquals(Settings(), SettingsCodec.decode(emptyMap<String, Any>()))
     }

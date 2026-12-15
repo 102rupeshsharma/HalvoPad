@@ -13,6 +13,8 @@ data class Settings(
     val vibration: Boolean = true,
     /** Click strip height as a share of the pad height, in percent. */
     val stripPercent: Int = DEFAULT_STRIP_PERCENT,
+    /** While Halvopad is in use, the phone is called "Halvopad" on Bluetooth, so the PC lists it so. */
+    val showAsHalvopad: Boolean = true,
 ) {
     /** Finger travel, in dp, for one wheel step. */
     val scrollStepDp: Float get() = SCROLL_DP_AT_LEVEL_1 / scrollSpeed
@@ -44,6 +46,7 @@ object SettingsCodec {
     const val REVERSE_SCROLL = "reverse_scroll"
     const val VIBRATION = "vibration"
     const val STRIP_PERCENT = "strip_percent"
+    const val SHOW_AS_HALVOPAD = "show_as_halvopad"
 
     fun encode(s: Settings): Map<String, Any> = mapOf(
         POINTER_SPEED to s.pointerSpeed,
@@ -51,6 +54,7 @@ object SettingsCodec {
         REVERSE_SCROLL to s.reverseScroll,
         VIBRATION to s.vibration,
         STRIP_PERCENT to s.stripPercent,
+        SHOW_AS_HALVOPAD to s.showAsHalvopad,
     )
 
     fun decode(values: Map<String, *>): Settings {
@@ -61,6 +65,7 @@ object SettingsCodec {
             reverseScroll = (values[REVERSE_SCROLL] as? Boolean) ?: d.reverseScroll,
             vibration = (values[VIBRATION] as? Boolean) ?: d.vibration,
             stripPercent = (values[STRIP_PERCENT] as? Int) ?: d.stripPercent,
+            showAsHalvopad = (values[SHOW_AS_HALVOPAD] as? Boolean) ?: d.showAsHalvopad,
         ).clamped()
     }
 }

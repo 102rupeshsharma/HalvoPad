@@ -3,6 +3,7 @@ package com.halvopad.app.ui
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.AlertDialog
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothClass
 import android.bluetooth.BluetoothDevice
@@ -29,6 +30,7 @@ import android.widget.Toast
 import com.halvopad.app.HalvopadApp
 import com.halvopad.app.R
 import com.halvopad.app.bt.HidMouse
+import com.halvopad.app.core.BluetoothNaming
 import com.halvopad.app.core.Buttons
 import com.halvopad.app.core.LinkPhase
 import com.halvopad.app.core.LinkState
@@ -45,7 +47,8 @@ import com.halvopad.app.core.TimedReport
 @SuppressLint("MissingPermission")
 class ConnectActivity : Activity() {
 
-    private val mouse: HidMouse get() = (application as HalvopadApp).mouse
+    private val app get() = application as HalvopadApp
+    private val mouse: HidMouse get() = app.mouse
     private val adapter: BluetoothAdapter? by lazy {
         getSystemService(BluetoothManager::class.java)?.adapter
     }
@@ -117,6 +120,7 @@ class ConnectActivity : Activity() {
             AppLog.i("Disconnect tapped")
             mouse.disconnect()
         }
+        findViewById<Button>(R.id.repair_button).setOnClickListener { showRepairHelp() }
         findViewById<Button>(R.id.copy_button).setOnClickListener { copyLog() }
 
         testButtons = listOf(
@@ -327,9 +331,11 @@ class ConnectActivity : Activity() {
         }
         statusTitle.text = title
         statusTitle.setTextColor(getColor(color))
-        statusDetail.text =
-            if (!hasPermission && permissionBlocked) getString(R.string.permission_blocked_help)
-            else state.message
+        statusDetail.text = when {
+            !hasPermission && permissionBlocked -> getString(R.string.permission_blocked_help)
+            state.phase == LinkPhase.CONNECTED -> state.message + "\n" + getString(R.string.connected_check)
+            else -> state.message
+        }
 
         grantButton.visibility = if (hasPermission) View.GONE else View.VISIBLE
         grantButton.setText(
@@ -366,20 +372,22 @@ class ConnectActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(0, dp(4), 0, dp(4))
         }
-        val label = TextView(this).apply {
-            text = buildString {
-                append(HidMouse.nameOf(device))
-                append('\n')
-                append(
-                    getString(
-                        if (isComputer(device)) R.string.paired_computer else R.string.paired_other,
-                        device.address,
-                    )
-                )
-            }
-            setTextColor(getColor(R.color.text_primary))
-            textSize = 15f
+        // A PC paired before Halvopad was ready does not know the phone is a mouse (PLAN.md "Pairing").
+        val knowsMouse = app.settings.pairedWithHalvopad(device.address)
+        val kind = getString(if (isComputer(device)) R.string.paired_computer else R.string.paired_other)
+        val label = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            addView(TextView(context).apply {
+                text = HidMouse.nameOf(device)
+                setTextColor(getColor(R.color.text_primary))
+                textSize = 15f
+            })
+            addView(TextView(context).apply {
+                text = getString(if (knowsMouse) R.string.paired_ok else R.string.paired_old, kind)
+                setTextColor(getColor(if (knowsMouse) R.color.text_secondary else R.color.waiting))
+                textSize = 13f
+            })
         }
         val action = Button(this).apply {
             when {
@@ -427,8 +435,27 @@ class ConnectActivity : Activity() {
 
     // ---- small helpers -----------------------------------------------------------------------
 
+    /** The name to pick on the PC: "Halvopad" while the phone is called that, else its own name. */
     private fun phoneBluetoothName(bt: BluetoothAdapter?, hasPermission: Boolean): String =
-        (if (bt != null && hasPermission) bt.name else null) ?: getString(R.string.this_phone)
+        if (app.settings.load().showAsHalvopad) BluetoothNaming.NAME
+        else (if (bt != null && hasPermission) bt.name else null) ?: getString(R.string.this_phone)
+
+    /** Connected in the app but no mouse on the PC: the PC was paired before Halvopad was ready. */
+    private fun showRepairHelp() {
+        AppLog.i("Pointer-not-moving help opened")
+        AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            .setTitle(R.string.repair_title)
+            .setMessage(R.string.repair_message)
+            .setPositiveButton(R.string.repair_open_bluetooth) { _, _ ->
+                try {
+                    startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
+                } catch (e: ActivityNotFoundException) {
+                    AppLog.i("No Bluetooth settings screen: ${e.message}")
+                }
+            }
+            .setNegativeButton(R.string.repair_close, null)
+            .show()
+    }
 
     private fun isComputer(device: BluetoothDevice): Boolean =
         device.bluetoothClass?.majorDeviceClass == BluetoothClass.Device.Major.COMPUTER

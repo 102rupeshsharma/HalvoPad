@@ -5,6 +5,7 @@ import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothHidDevice
+import android.bluetooth.BluetoothHidDeviceAppQosSettings
 import android.bluetooth.BluetoothHidDeviceAppSdpSettings
 import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothProfile
@@ -105,6 +106,7 @@ class HidMouse(
 
     private val bluetoothReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
+            if (intent.action == BluetoothDevice.ACTION_BOND_STATE_CHANGED) return onBondChanged(intent)
             when (intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, BluetoothAdapter.ERROR)) {
                 BluetoothAdapter.STATE_TURNING_OFF, BluetoothAdapter.STATE_OFF -> {
                     if (state.phase == LinkPhase.BLUETOOTH_OFF) return
@@ -123,9 +125,37 @@ class HidMouse(
     init {
         appContext.registerReceiver(
             bluetoothReceiver,
-            IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED),
+            IntentFilter().apply {
+                addAction(BluetoothAdapter.ACTION_STATE_CHANGED)
+                addAction(BluetoothDevice.ACTION_BOND_STATE_CHANGED)
+            },
         )
     }
+
+    /**
+     * A PC that pairs while the mouse is registered reads the mouse from the phone, so it knows the
+     * phone is a mouse. Remember it; the Connect screen warns about PCs paired before.
+     */
+    private fun onBondChanged(intent: Intent) {
+        val bond = intent.getIntExtra(BluetoothDevice.EXTRA_BOND_STATE, BluetoothDevice.ERROR)
+        val device = deviceFrom(intent) ?: return
+        if (bond != BluetoothDevice.BOND_BONDED) return
+        if (state.phase in REGISTERED_PHASES) {
+            memory.rememberHalvopadPairing(device.address)
+            log("Paired with ${describe(device)} while the mouse was ready: it knows the phone is a mouse")
+        } else {
+            log("Paired with ${describe(device)} while the mouse was NOT ready (${state.phase}): " +
+                "it may not see the mouse; pair again with Halvopad open")
+        }
+    }
+
+    private fun deviceFrom(intent: Intent): BluetoothDevice? =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE, BluetoothDevice::class.java)
+        } else {
+            @Suppress("DEPRECATION")
+            intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE)
+        }
 
     // ---- listeners ---------------------------------------------------------------------------
 
@@ -262,7 +292,7 @@ class HidMouse(
             MouseDescriptor.bytes,
         )
         log("registerApp (subclass MOUSE, ${MouseDescriptor.bytes.size}-byte descriptor)")
-        val accepted = proxy.registerApp(sdp, null, null, appContext.mainExecutor, Callback(generation))
+        val accepted = proxy.registerApp(sdp, null, OUT_QOS, appContext.mainExecutor, Callback(generation))
         log("registerApp returned $accepted")
         if (!accepted) return on(LinkEvent.RegisterRefused)
         registerCalled = true
@@ -296,6 +326,12 @@ class HidMouse(
             val pc = pcOf(device)
             log("HID: ${describe(device)} is ${connectionName(state)}")
             if (!current()) return
+            // The PC opening the mouse connection itself proves it knows the phone is a mouse.
+            val byThePc = this@HidMouse.state.phase == LinkPhase.READY ||
+                this@HidMouse.state.phase == LinkPhase.REGISTERING
+            if (byThePc && (state == BluetoothProfile.STATE_CONNECTING || state == BluetoothProfile.STATE_CONNECTED)) {
+                memory.rememberHalvopadPairing(device.address)
+            }
             when (state) {
                 BluetoothProfile.STATE_CONNECTING -> {
                     if (host == null) host = device
@@ -553,6 +589,18 @@ class HidMouse(
 
         /** Pause between two test patterns, so the PC sees them as separate actions. */
         private const val PATTERN_GAP_MS = 40L
+
+        /**
+         * Quality of service for reports to the PC: the values Google's WearMouse sample uses,
+         * which work as a mouse on Windows, macOS and ChromeOS.
+         */
+        private val OUT_QOS = BluetoothHidDeviceAppQosSettings(
+            BluetoothHidDeviceAppQosSettings.SERVICE_BEST_EFFORT, 800, 9, 0, 11250,
+            BluetoothHidDeviceAppQosSettings.MAX,
+        )
+
+        /** Phases in which the mouse is registered with Android. */
+        private val REGISTERED_PHASES = setOf(LinkPhase.READY, LinkPhase.CONNECTING, LinkPhase.CONNECTED)
 
         /** Phases in which [Connection] accepts a PC connecting (see its host rules). */
         private val ACCEPTS_CONNECTED = setOf(LinkPhase.READY, LinkPhase.REGISTERING, LinkPhase.CONNECTING)

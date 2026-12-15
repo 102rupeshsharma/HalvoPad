@@ -5,7 +5,7 @@
 **Turn your Android phone into a Bluetooth mouse for your PC.**<br>
 Nothing to install on the PC. The phone pairs like any Bluetooth mouse.
 
-### [⬇️ Download Halvopad for Android (v1.0.0, 2.7 MB)](download/Halvopad.apk?raw=true)
+### [⬇️ Download Halvopad for Android (v1.0.1, 2.8 MB)](download/Halvopad.apk?raw=true)
 
 Android 9 or newer · a PC with Bluetooth (made for Windows 10/11)
 
@@ -56,7 +56,7 @@ The screen is split into two halves, which is where the name comes from (*halves
 
 ## Download and install
 
-### [⬇️ Download Halvopad.apk (v1.0.0)](download/Halvopad.apk?raw=true)
+### [⬇️ Download Halvopad.apk (v1.0.1)](download/Halvopad.apk?raw=true)
 
 1. Open this page **on your Android phone** and tap the download link above.
 2. When the download finishes, tap the notification (or open **Files → Downloads**) and tap `Halvopad.apk`.
@@ -74,11 +74,13 @@ adb install -r download/Halvopad.apk
 
 1. Open **Halvopad** and allow **Nearby devices** when asked.
 2. Tap the status line at the top to open **Connect**, then tap **Make phone visible**.
-3. On the PC: **Settings → Bluetooth & devices → Add device → Bluetooth**, and pick your phone.
+3. On the PC: **Settings → Bluetooth & devices → Add device → Bluetooth**, and pick **Halvopad**.
 
 The top bar turns green: **Connected to *your PC***. From then on Halvopad connects to that PC by itself whenever it is open.
 
-> If the phone and the PC were paired before Halvopad was installed, remove the pairing on **both** sides first, then pair again with Halvopad open. Windows remembers what the phone could do last time and will not see the mouse otherwise.
+> **Paired this phone with the PC before?** Remove the pairing on **both** sides first, then pair again with Halvopad open. Windows reads what a phone can do only while pairing, so a PC paired earlier says *connected* but shows no mouse. On the Connect screen such a PC is marked *paired before Halvopad was ready*, and **Pointer not moving on the PC?** walks you through it.
+>
+> While Halvopad is open the phone is called **Halvopad** on Bluetooth, so that is the name the PC lists. Your phone gets its own name back when you leave Halvopad (Settings → *Show as "Halvopad" on the PC* turns this off).
 
 ## How to use it
 
@@ -109,6 +111,7 @@ Good to know:
 | Reverse scroll direction | on / off | off | Fingers up scrolls up (off) or down (on) |
 | Vibrate when a click area is pressed | on / off | on | The short buzz on each press |
 | Click strip height | 15–35 % | 22 % | Make it taller if clicks miss when you are not looking. Never shorter than 96 dp |
+| Show as "Halvopad" on the PC | on / off | on | While Halvopad is open, the phone's Bluetooth name is Halvopad, so the PC lists it as Halvopad. Its own name comes back when you leave |
 
 Changes are saved at once and apply as soon as you go back to the touchpad.
 
@@ -118,6 +121,8 @@ Changes are saved at once and apply as soon as you go back to the touchpad.
 |---|---|
 | **Bluetooth is off** in the top bar | Turn Bluetooth on. Halvopad continues by itself. |
 | **No permission** | Tap the status line → **Grant permission**. If Android will not ask again: **Open app settings** → Permissions → Nearby devices → Allow. |
+| **Connected** in Halvopad, but the pointer does not move and the PC shows no mouse | The PC was paired with the phone before Halvopad was ready. Connect screen → **Pointer not moving on the PC?**: remove the pairing on the PC and on the phone, then pair again with Halvopad open. |
+| The PC lists your phone's name, not Halvopad | Remove the PC's pairing and pair again with Halvopad open (the PC reads the name while pairing). Settings → *Show as "Halvopad" on the PC* must be on. |
 | **Not connected** | Tap the status line → under *Paired devices* tap **Connect** next to your PC. |
 | The PC was asleep or far away | Wake it. Halvopad keeps trying by itself (after 2, 4, 8, 16, then every 30 seconds) while it is open. |
 | You tapped **Disconnect** | Halvopad stops connecting by itself until you tap **Connect** again. |
@@ -136,7 +141,7 @@ Needs Windows with Android Studio installed (it brings Java and the Android SDK)
 
 ```powershell
 $env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
-.\gradlew.bat assembleDebug testDebugUnitTest lintDebug   # build, 148 tests, lint
+.\gradlew.bat assembleDebug testDebugUnitTest lintDebug   # build, 164 tests, lint
 .\gradlew.bat updateDownload                              # refresh download/Halvopad.apk
 ```
 
@@ -145,8 +150,8 @@ $env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
 
 | Tests | What they cover |
 |---|---|
-| Unit tests (130) | Every gesture rule, report encoding, connection states, speed and scroll maths, settings, auto-connect |
-| View tests (18, Robolectric) | Real multi-finger touch events into the touchpad, region positions, cancel, every screen starting |
+| Unit tests (138) | Every gesture rule, report encoding, connection states, speed and scroll maths, settings, auto-connect, the Bluetooth name |
+| View tests (26, Robolectric) | Real multi-finger touch events into the touchpad, region positions, cancel, every screen starting, renaming on a simulated Bluetooth adapter, PCs paired before Halvopad |
 
 ## Project layout
 

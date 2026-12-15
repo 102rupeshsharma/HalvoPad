@@ -149,6 +149,13 @@
                     android:layout_marginTop="4dp"
                     android:text="@string/disconnect" />
 
+                <Button
+                    android:id="@+id/repair_button"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="@string/repair_button" />
+
                 <!-- Test buttons -->
                 <TextView
                     style="@style/SectionTitle"

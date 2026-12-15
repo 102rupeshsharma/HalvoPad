@@ -19,7 +19,8 @@ import com.halvopad.app.core.Settings
 @Suppress("UseSwitchCompatOrMaterialCode") // plain platform views, no AndroidX in this app
 class SettingsActivity : Activity() {
 
-    private val store get() = (application as HalvopadApp).settings
+    private val app get() = application as HalvopadApp
+    private val store get() = app.settings
 
     private lateinit var pointerSpeed: SeekBar
     private lateinit var pointerValue: TextView
@@ -27,6 +28,7 @@ class SettingsActivity : Activity() {
     private lateinit var scrollValue: TextView
     private lateinit var reverseScroll: Switch
     private lateinit var vibration: Switch
+    private lateinit var showAsHalvopad: Switch
     private lateinit var stripHeight: SeekBar
     private lateinit var stripValue: TextView
 
@@ -43,6 +45,7 @@ class SettingsActivity : Activity() {
         scrollValue = findViewById(R.id.scroll_speed_value)
         reverseScroll = findViewById(R.id.reverse_scroll)
         vibration = findViewById(R.id.vibration)
+        showAsHalvopad = findViewById(R.id.show_as_halvopad)
         stripHeight = findViewById(R.id.strip_height)
         stripValue = findViewById(R.id.strip_height_value)
 
@@ -64,6 +67,10 @@ class SettingsActivity : Activity() {
         }
         vibration.setOnCheckedChangeListener { _, on ->
             if (!showing) change(current.copy(vibration = on), "Vibration: $on")
+        }
+
+        showAsHalvopad.setOnCheckedChangeListener { _, on ->
+            if (!showing) change(current.copy(showAsHalvopad = on), "Show as Halvopad on the PC: $on")
         }
 
         findViewById<Button>(R.id.reset_button).setOnClickListener {
@@ -91,6 +98,7 @@ class SettingsActivity : Activity() {
         stripHeight.progress = s.stripPercent - Settings.MIN_STRIP_PERCENT
         reverseScroll.isChecked = s.reverseScroll
         vibration.isChecked = s.vibration
+        showAsHalvopad.isChecked = s.showAsHalvopad
         showValues(s)
         showing = false
     }
@@ -104,6 +112,7 @@ class SettingsActivity : Activity() {
     private fun change(new: Settings, logLine: String?) {
         current = new.clamped()
         store.save(current)
+        app.bluetoothName.enabled = current.showAsHalvopad
         showValues(current)
         logLine?.let { AppLog.i(it) }
     }

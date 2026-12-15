@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.Application
 import android.os.Build
 import android.os.Bundle
+import com.halvopad.app.bt.BluetoothName
 import com.halvopad.app.bt.HidMouse
 import com.halvopad.app.ui.AppLog
 import com.halvopad.app.ui.SettingsStore
@@ -20,6 +21,10 @@ class HalvopadApp : Application() {
     lateinit var mouse: HidMouse
         private set
 
+    /** Calls the phone "Halvopad" on Bluetooth while Halvopad is on screen. */
+    lateinit var bluetoothName: BluetoothName
+        private set
+
     private var screensStarted = 0
 
     override fun onCreate() {
@@ -30,6 +35,10 @@ class HalvopadApp : Application() {
         )
         settings = SettingsStore(this)
         mouse = HidMouse(this, settings, AppLog::i)
+        bluetoothName = BluetoothName(this, settings, AppLog::i)
+        bluetoothName.enabled = settings.load().showAsHalvopad
+        // Bluetooth coming on or the permission arriving both show up as a connection change.
+        mouse.addListener { bluetoothName.refresh() }
         registerActivityLifecycleCallbacks(OnScreenTracker())
     }
 
@@ -37,6 +46,7 @@ class HalvopadApp : Application() {
         override fun onActivityStarted(activity: Activity) {
             if (screensStarted++ == 0) {
                 AppLog.i("Halvopad is on screen")
+                bluetoothName.setOnScreen(true)
                 mouse.setOnScreen(true)
             }
         }
@@ -45,6 +55,7 @@ class HalvopadApp : Application() {
             if (--screensStarted == 0) {
                 AppLog.i("Halvopad left the screen")
                 mouse.setOnScreen(false)
+                bluetoothName.setOnScreen(false)
             }
         }
 

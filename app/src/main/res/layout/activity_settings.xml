@@ -87,6 +87,22 @@
                 android:textColor="@color/text_secondary"
                 android:textSize="13sp" />
 
+            <Switch
+                android:id="@+id/show_as_halvopad"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:layout_marginTop="16dp"
+                android:text="@string/settings_show_as_halvopad"
+                android:textColor="@color/text_primary"
+                android:textSize="16sp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/settings_show_as_halvopad_help"
+                android:textColor="@color/text_secondary"
+                android:textSize="13sp" />
+
             <Button
                 android:id="@+id/help_button"
                 android:layout_width="match_parent"

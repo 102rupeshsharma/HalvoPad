@@ -38,14 +38,22 @@
     <string name="try_again">Try again</string>
 
     <string name="pair_title">Pair with the PC</string>
-    <string name="pair_help">1. Tap \"Make phone visible\".\n2. On the PC: Settings → Bluetooth &amp; devices → Add device → Bluetooth.\n3. Pick \"%1$s\".</string>
+    <string name="pair_help">Paired this phone with the PC before? Remove it on the PC first (see \"Pointer not moving on the PC?\" below).\n\n1. Tap \"Make phone visible\".\n2. On the PC: Settings → Bluetooth &amp; devices → Add device → Bluetooth.\n3. Pick \"%1$s\".</string>
     <string name="this_phone">this phone</string>
     <string name="make_visible">Make phone visible</string>
 
     <string name="paired_title">Paired devices</string>
     <string name="paired_empty">No paired devices yet. Pair from the PC first (see above).</string>
-    <string name="paired_computer">Computer · %1$s</string>
-    <string name="paired_other">Other device · %1$s</string>
+    <string name="paired_computer">Computer</string>
+    <string name="paired_other">Other device</string>
+    <string name="paired_ok">%1$s · paired with Halvopad</string>
+    <string name="paired_old">%1$s · paired before Halvopad was ready. If the pointer does not move on the PC, pair again.</string>
+    <string name="connected_check">If the pointer does not move on the PC, tap \"Pointer not moving on the PC?\" below.</string>
+    <string name="repair_button">Pointer not moving on the PC?</string>
+    <string name="repair_title">Connected, but no mouse on the PC?</string>
+    <string name="repair_message">The PC was paired with this phone before Halvopad was ready, so Windows does not know the phone can be a mouse. It only reads that while pairing. Pair again:\n\n1. On the PC: Settings → Bluetooth &amp; devices → find this phone (or Halvopad) → ⋯ → Remove device.\n\n2. On the phone: tap \"Open Bluetooth settings\" below, tap ⚙ next to the PC, then Forget (or Unpair).\n\n3. Back in Halvopad: Connect → \"Make phone visible\". On the PC: Add device → Bluetooth → pick \"Halvopad\".\n\nWindows then installs the mouse by itself, and the pointer moves.</string>
+    <string name="repair_open_bluetooth">Open Bluetooth settings</string>
+    <string name="repair_close">Close</string>
     <string name="connect">Connect</string>
     <string name="connected">Connected</string>
     <string name="connecting">Connecting…</string>
@@ -78,7 +86,7 @@
 
     <!-- First-run help -->
     <string name="help_title">Pair with your PC in 3 steps</string>
-    <string name="help_message">1. Tap the status line at the top to open Connect, then tap \"Make phone visible\".\n\n2. On the PC: Settings → Bluetooth &amp; devices → Add device → Bluetooth.\n\n3. Pick this phone. Halvopad connects, and next time it connects by itself.</string>
+    <string name="help_message">1. Tap the status line at the top to open Connect, then tap \"Make phone visible\".\n\n2. On the PC: Settings → Bluetooth &amp; devices → Add device → Bluetooth.\n\n3. Pick \"Halvopad\". Halvopad connects, and next time it connects by itself.\n\nPaired this phone with the PC before? Remove it on the PC and on the phone first, or Windows will not see the mouse.</string>
     <string name="help_open_connect">Open Connect</string>
     <string name="help_later">Later</string>
 
@@ -92,6 +100,8 @@
     <string name="settings_strip_help">Make the strip taller if clicks miss when you are not looking at the phone. It is never shorter than 96dp.</string>
     <string name="settings_level">%1$d of 10</string>
     <string name="settings_percent">%1$d%%</string>
+    <string name="settings_show_as_halvopad">Show as \"Halvopad\" on the PC</string>
+    <string name="settings_show_as_halvopad_help">While Halvopad is open, the phone\'s Bluetooth name is Halvopad, so that is the name the PC shows. The phone gets its own name back when you leave Halvopad. A PC paired earlier shows the new name after pairing again.</string>
     <string name="settings_pairing">Connect and pairing help</string>
     <string name="settings_reset">Reset to defaults</string>
     <string name="settings_done">Done</string>
