@@ -1,0 +1,18 @@
+# Gradle and build output
+.gradle/
+.kotlin/
+build/
+/captures/
+.externalNativeBuild/
+.cxx/
+
+# Machine-specific
+/local.properties
+
+# Android Studio / IntelliJ
+*.iml
+/.idea/
+
+# OS
+.DS_Store
+Thumbs.db

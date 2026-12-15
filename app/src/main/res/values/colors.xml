@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Pure black: OLED pixels stay off, which saves battery while the screen is kept on. -->
+    <color name="background">#FF000000</color>
+    <color name="surface">#FF121417</color>
+    <color name="text_primary">#FFECEFF1</color>
+    <color name="text_secondary">#FF9AA4AE</color>
+    <color name="accent">#FF26C6DA</color>
+
+    <color name="yes">#FF66BB6A</color>
+    <color name="no">#FFEF5350</color>
+    <color name="waiting">#FFFFCA28</color>
+
+    <color name="icon_background">#FF101418</color>
+</resources>

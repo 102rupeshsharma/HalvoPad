@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Halvopad mouse test</title>
+<style>
+  :root {
+    --bg: #0d0f12;
+    --panel: #171a1f;
+    --line: #2a2f37;
+    --text: #e8ebef;
+    --dim: #9aa4ae;
+    --accent: #26c6da;
+    --yes: #66bb6a;
+    --warn: #ffca28;
+    --no: #ef5350;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.45 system-ui, "Segoe UI", sans-serif; }
+  header { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 16px;
+    padding: 12px 20px; background: rgba(13, 15, 18, 0.95); border-bottom: 1px solid var(--line); }
+  header h1 { margin: 0; font-size: 20px; }
+  header .hint { color: var(--dim); font-size: 14px; flex: 1; }
+  button { font: inherit; color: var(--text); background: #2a3039; border: 1px solid #3a414c;
+    border-radius: 6px; padding: 8px 18px; cursor: pointer; }
+  button:hover { background: #343b46; }
+  main { padding: 20px; max-width: 1100px; margin: 0 auto; }
+  h2 { font-size: 17px; margin: 28px 0 10px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 10px; }
+  .counter { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; }
+  .counter .n { font-size: 40px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .counter .label { color: var(--dim); font-size: 14px; }
+  .counter .sub { color: var(--dim); font-size: 12px; }
+  .counter.flash { border-color: var(--accent); }
+  .row { display: flex; gap: 16px; flex-wrap: wrap; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px; }
+  #pointer { font-variant-numeric: tabular-nums; }
+  #segment { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  #dragArea { position: relative; height: 220px; flex: 1 1 420px; overflow: hidden; }
+  #box { position: absolute; left: 20px; top: 50px; width: 110px; height: 80px; border-radius: 8px;
+    background: var(--accent); color: #002a30; font-weight: 700; display: flex; align-items: center;
+    justify-content: center; cursor: grab; user-select: none; touch-action: none; }
+  #box.dragging { background: var(--warn); cursor: grabbing; }
+  #selectText { flex: 1 1 380px; }
+  #events { font: 13px/1.5 ui-monospace, Consolas, monospace; color: var(--dim); white-space: pre; min-height: 9em; }
+  .scrollLines div { padding: 10px 14px; border-bottom: 1px solid var(--line); color: var(--dim); }
+  #trail { position: fixed; inset: 0; pointer-events: none; z-index: 1; }
+  .ok { color: var(--yes); } .meh { color: var(--warn); } .bad { color: var(--no); }
+</style>
+</head>
+<body>
+<canvas id="trail"></canvas>
+
+<header>
+  <h1>Halvopad mouse test</h1>
+  <span class="hint">Use only Halvopad while counting: the laptop touchpad and other mice count too.</span>
+  <button id="reset" type="button">Reset</button>
+</header>
+
+<main>
+  <h2>Buttons</h2>
+  <div class="grid">
+    <div class="counter" data-k="leftClick"><div class="n">0</div><div class="label">Left clicks</div>
+      <div class="sub">down <span data-k="leftDown">0</span> · up <span data-k="leftUp">0</span></div></div>
+    <div class="counter" data-k="rightClick"><div class="n">0</div><div class="label">Right clicks</div>
+      <div class="sub">menu blocked · down <span data-k="rightDown">0</span> · up <span data-k="rightUp">0</span></div></div>
+    <div class="counter" data-k="doubleClick"><div class="n">0</div><div class="label">Double clicks</div></div>
+    <div class="counter" data-k="middle"><div class="n">0</div><div class="label">Middle button</div>
+      <div class="sub">should stay 0</div></div>
+  </div>
+
+  <h2>Wheel</h2>
+  <div class="grid">
+    <div class="counter" data-k="wheelUp"><div class="n">0</div><div class="label">Steps up</div>
+      <div class="sub"><span data-k="wheelUpEvents">0</span> wheel events</div></div>
+    <div class="counter" data-k="wheelDown"><div class="n">0</div><div class="label">Steps down</div>
+      <div class="sub"><span data-k="wheelDownEvents">0</span> wheel events</div></div>
+  </div>
+
+  <h2>Pointer</h2>
+  <div class="row">
+    <div class="panel" style="flex: 1 1 320px">
+      <div>Pointer at <span id="pointer">–</span></div>
+      <div style="margin-top: 8px; color: var(--dim)">Last movement ended this far from where it started:</div>
+      <div id="segment">–</div>
+      <div style="color: var(--dim); font-size: 13px; margin-top: 6px">
+        A movement starts after the pointer has been still for 0.7 s. The trail shows the latest movements:
+        green dot = start, red dot = end. For "Move in a square", under 10 px is a pass.</div>
+    </div>
+  </div>
+
+  <h2>Drag and select</h2>
+  <div class="row">
+    <div id="dragArea" class="panel"><div id="box">Drag me</div></div>
+    <div class="panel" id="selectText">
+      <p style="margin-top: 0">Select this text by holding the left button and dragging across it. The quick brown fox jumps over the lazy dog, again and again, until the selection counter below shows a number.</p>
+      <div>Selected characters: <b id="selected">0</b></div>
+      <div>Drags finished: <b data-k="drags">0</b></div>
+    </div>
+  </div>
+
+  <h2>Recent events</h2>
+  <div class="panel"><div id="events"></div></div>
+
+  <h2>Scroll area</h2>
+  <div class="panel scrollLines" id="lines"></div>
+</main>
+
+<script>
+(() => {
+  "use strict";
+
+  // ---- counters ------------------------------------------------------------------------------
+  const counts = {};
+  const wheelSizes = { up: [], down: [] };
+
+  function show(key, flash = true) {
+    const value = counts[key] || 0;
+    document.querySelectorAll(`[data-k="${key}"]`).forEach(el => {
+      const n = el.classList.contains("counter") ? el.querySelector(".n") : el;
+      n.textContent = value;
+      if (flash && el.classList.contains("counter")) {
+        el.classList.add("flash");
+        clearTimeout(el._t);
+        el._t = setTimeout(() => el.classList.remove("flash"), 250);
+      }
+    });
+  }
+
+  function bump(key, by = 1) {
+    counts[key] = (counts[key] || 0) + by;
+    show(key);
+  }
+
+  function setCount(key, value, flash = true) {
+    counts[key] = value;
+    show(key, flash);
+  }
+
+  // ---- recent events -------------------------------------------------------------------------
+  const recent = [];
+  function note(text) {
+    const t = new Date();
+    const stamp = t.toTimeString().slice(0, 8) + "." + String(t.getMilliseconds()).padStart(3, "0");
+    recent.unshift(stamp + "  " + text);
+    recent.length = Math.min(recent.length, 12);
+    document.getElementById("events").textContent = recent.join("\n");
+  }
+
+  const buttonName = b => ["left", "middle", "right"][b] || "button " + b;
+
+  // Capture phase on window, so every click on the page is counted, wherever it lands.
+  window.addEventListener("mousedown", e => {
+    if (e.button === 0) bump("leftDown");
+    else if (e.button === 2) bump("rightDown");
+    else if (e.button === 1) bump("middle");
+    note(buttonName(e.button) + " down");
+  }, true);
+
+  window.addEventListener("mouseup", e => {
+    if (e.button === 0) bump("leftUp");
+    else if (e.button === 2) bump("rightUp");
+    note(buttonName(e.button) + " up");
+  }, true);
+
+  window.addEventListener("click", e => {
+    if (e.button === 0) { bump("leftClick"); note("left click"); }
+  }, true);
+
+  window.addEventListener("dblclick", () => { bump("doubleClick"); note("double click"); }, true);
+
+  window.addEventListener("contextmenu", e => {
+    e.preventDefault(); // block the browser menu
+    bump("rightClick");
+    note("right click");
+  }, true);
+
+  // ---- wheel ---------------------------------------------------------------------------------
+  // One wheel step gives the same delta every time, but the size depends on the browser and
+  // Windows settings. Treat the smallest delta seen as one step; a bigger delta counts as
+  // several steps (the browser can merge steps that arrive close together).
+  function wheelSteps(sizes) {
+    if (sizes.length === 0) return 0;
+    const unit = Math.min(...sizes);
+    return sizes.reduce((sum, d) => sum + Math.max(1, Math.round(d / unit)), 0);
+  }
+
+  window.addEventListener("wheel", e => {
+    if (e.deltaY === 0) return;
+    const dir = e.deltaY < 0 ? "up" : "down";
+    wheelSizes[dir].push(Math.abs(e.deltaY));
+    setCount(dir === "up" ? "wheelUp" : "wheelDown", wheelSteps(wheelSizes[dir]));
+    bump(dir === "up" ? "wheelUpEvents" : "wheelDownEvents");
+    note(`wheel ${dir} (deltaY ${Math.round(e.deltaY)}, mode ${e.deltaMode})`);
+  }, { capture: true, passive: true });
+
+  // ---- pointer trail -------------------------------------------------------------------------
+  const canvas = document.getElementById("trail");
+  const ctx = canvas.getContext("2d");
+  const pointerText = document.getElementById("pointer");
+  const segmentText = document.getElementById("segment");
+  const IDLE_MS = 700;
+  let segments = [];   // each: array of {x, y} in viewport pixels
+  let last = null;     // {x, y, t}
+
+  function resize() {
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = innerWidth * dpr;
+    canvas.height = innerHeight * dpr;
+    canvas.style.width = innerWidth + "px";
+    canvas.style.height = innerHeight + "px";
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    draw();
+  }
+
+  function dot(p, color) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, innerWidth, innerHeight);
+    segments.forEach((seg, i) => {
+      const newest = i === segments.length - 1;
+      ctx.strokeStyle = newest ? "rgba(38, 198, 218, 0.9)" : "rgba(38, 198, 218, 0.25)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      seg.forEach((p, j) => (j ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+      ctx.stroke();
+      if (newest && seg.length > 1) {
+        dot(seg[0], "#66bb6a");
+        dot(seg[seg.length - 1], "#ef5350");
+      }
+    });
+  }
+
+  function showSegment() {
+    const seg = segments[segments.length - 1];
+    if (!seg || seg.length < 2) return;
+    const a = seg[0], b = seg[seg.length - 1];
+    const gap = Math.round(Math.hypot(b.x - a.x, b.y - a.y));
+    let w = 0, h = 0;
+    const xs = seg.map(p => p.x), ys = seg.map(p => p.y);
+    w = Math.round(Math.max(...xs) - Math.min(...xs));
+    h = Math.round(Math.max(...ys) - Math.min(...ys));
+    segmentText.textContent = `${gap} px  (movement was ${w} × ${h} px)`;
+    segmentText.className = gap < 10 ? "ok" : gap < 40 ? "meh" : "bad";
+  }
+
+  window.addEventListener("mousemove", e => {
+    const now = performance.now();
+    const p = { x: e.clientX, y: e.clientY };
+    if (!last || now - last.t > IDLE_MS) {
+      segments.push(last ? [{ x: last.x, y: last.y }, p] : [p]);
+      if (segments.length > 4) segments.shift();
+    } else {
+      segments[segments.length - 1].push(p);
+    }
+    last = { x: p.x, y: p.y, t: now };
+    pointerText.textContent = `${Math.round(e.pageX)}, ${Math.round(e.pageY)}`;
+    showSegment();
+    draw();
+  }, true);
+
+  window.addEventListener("resize", resize);
+
+  // ---- drag box ------------------------------------------------------------------------------
+  const box = document.getElementById("box");
+  const area = document.getElementById("dragArea");
+  let drag = null;
+
+  box.addEventListener("pointerdown", e => {
+    if (e.button !== 0) return;
+    box.setPointerCapture(e.pointerId);
+    drag = { x: e.clientX, y: e.clientY, left: box.offsetLeft, top: box.offsetTop, moved: 0 };
+    box.classList.add("dragging");
+    box.textContent = "Dragging";
+  });
+
+  box.addEventListener("pointermove", e => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    drag.moved = Math.max(drag.moved, Math.hypot(dx, dy));
+    const maxLeft = area.clientWidth - box.offsetWidth;
+    const maxTop = area.clientHeight - box.offsetHeight;
+    box.style.left = Math.min(Math.max(0, drag.left + dx), maxLeft) + "px";
+    box.style.top = Math.min(Math.max(0, drag.top + dy), maxTop) + "px";
+  });
+
+  function endDrag() {
+    if (!drag) return;
+    if (drag.moved > 3) { bump("drags"); note("drag finished"); }
+    drag = null;
+    box.classList.remove("dragging");
+    box.textContent = "Drag me";
+  }
+  box.addEventListener("pointerup", endDrag);
+  box.addEventListener("pointercancel", endDrag);
+
+  // ---- text selection ------------------------------------------------------------------------
+  document.addEventListener("selectionchange", () => {
+    document.getElementById("selected").textContent = String(document.getSelection()).length;
+  });
+
+  // ---- tall scroll area ----------------------------------------------------------------------
+  const lines = document.getElementById("lines");
+  for (let i = 1; i <= 120; i++) {
+    const div = document.createElement("div");
+    div.textContent = `Line ${i} of 120`;
+    lines.appendChild(div);
+  }
+
+  // ---- reset ---------------------------------------------------------------------------------
+  document.getElementById("reset").addEventListener("click", () => {
+    // After this click's own down/up/click have been counted, wipe everything.
+    setTimeout(() => {
+      Object.keys(counts).forEach(k => setCount(k, 0, false));
+      wheelSizes.up = [];
+      wheelSizes.down = [];
+      segments = [];
+      last = null;
+      segmentText.textContent = "–";
+      segmentText.className = "";
+      recent.length = 0;
+      document.getElementById("events").textContent = "";
+      box.style.left = "20px";
+      box.style.top = "50px";
+      document.getSelection().removeAllRanges();
+      draw();
+      note("reset");
+    }, 0);
+  });
+
+  ["leftClick", "leftDown", "leftUp", "rightClick", "rightDown", "rightUp", "doubleClick", "middle",
+   "wheelUp", "wheelDown", "wheelUpEvents", "wheelDownEvents", "drags"].forEach(k => setCount(k, 0, false));
+  resize();
+
+  // ---- self-test (open the page with #selftest) ----------------------------------------------
+  // Fires synthetic events through the same listeners, to check the counting without a mouse.
+  if (location.hash === "#selftest") {
+    const fire = (type, init) => document.body.dispatchEvent(
+      new (type === "wheel" ? WheelEvent : MouseEvent)(type, { bubbles: true, cancelable: true, ...init }));
+    for (let i = 0; i < 10; i++) {
+      fire("mousedown", { button: 0 }); fire("mouseup", { button: 0 }); fire("click", { button: 0 });
+    }
+    for (let i = 0; i < 4; i++) {
+      fire("mousedown", { button: 2 }); fire("mouseup", { button: 2 }); fire("contextmenu", { button: 2 });
+    }
+    fire("dblclick", { button: 0 });
+    [100, 100, 100].forEach(d => fire("wheel", { deltaY: d }));
+    fire("wheel", { deltaY: 200 }); // two steps merged by the browser
+    [-100, -100, -100].forEach(d => fire("wheel", { deltaY: d }));
+    const expect = { leftClick: 10, leftDown: 10, leftUp: 10, rightClick: 4, rightDown: 4, rightUp: 4,
+      doubleClick: 1, middle: 0, wheelDown: 5, wheelDownEvents: 4, wheelUp: 3, wheelUpEvents: 3 };
+    const wrong = Object.keys(expect).filter(k => (counts[k] || 0) !== expect[k])
+      .map(k => `${k}=${counts[k] || 0} (expected ${expect[k]})`);
+    document.title = wrong.length ? "SELFTEST FAIL: " + wrong.join(", ") : "SELFTEST PASS";
+    note(document.title);
+  }
+})();
+</script>
+</body>
+</html>

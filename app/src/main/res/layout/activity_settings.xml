@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fitsSystemWindows="true">
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/settings_title"
+                android:textColor="@color/text_primary"
+                android:textSize="28sp"
+                android:textStyle="bold" />
+
+            <!-- Pointer speed -->
+            <LinearLayout style="@style/SettingRow">
+                <TextView
+                    style="@style/SettingLabel"
+                    android:text="@string/settings_pointer_speed" />
+                <TextView
+                    android:id="@+id/pointer_speed_value"
+                    style="@style/SettingValue" />
+            </LinearLayout>
+            <SeekBar
+                android:id="@+id/pointer_speed"
+                android:layout_width="match_parent"
+                android:layout_height="48dp" />
+
+            <!-- Scroll speed -->
+            <LinearLayout style="@style/SettingRow">
+                <TextView
+                    style="@style/SettingLabel"
+                    android:text="@string/settings_scroll_speed" />
+                <TextView
+                    android:id="@+id/scroll_speed_value"
+                    style="@style/SettingValue" />
+            </LinearLayout>
+            <SeekBar
+                android:id="@+id/scroll_speed"
+                android:layout_width="match_parent"
+                android:layout_height="48dp" />
+
+            <Switch
+                android:id="@+id/reverse_scroll"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:text="@string/settings_reverse_scroll"
+                android:textColor="@color/text_primary"
+                android:textSize="16sp" />
+
+            <Switch
+                android:id="@+id/vibration"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:text="@string/settings_vibration"
+                android:textColor="@color/text_primary"
+                android:textSize="16sp" />
+
+            <!-- Click strip height -->
+            <LinearLayout style="@style/SettingRow">
+                <TextView
+                    style="@style/SettingLabel"
+                    android:text="@string/settings_strip_height" />
+                <TextView
+                    android:id="@+id/strip_height_value"
+                    style="@style/SettingValue" />
+            </LinearLayout>
+            <SeekBar
+                android:id="@+id/strip_height"
+                android:layout_width="match_parent"
+                android:layout_height="48dp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/settings_strip_help"
+                android:textColor="@color/text_secondary"
+                android:textSize="13sp" />
+
+            <Button
+                android:id="@+id/help_button"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:text="@string/settings_pairing" />
+
+            <Button
+                android:id="@+id/reset_button"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/settings_reset" />
+
+            <Button
+                android:id="@+id/done_button"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/settings_done" />
+
+            <TextView
+                android:id="@+id/version_text"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:textColor="@color/text_secondary"
+                android:textSize="13sp" />
+        </LinearLayout>
+    </ScrollView>
+</FrameLayout>

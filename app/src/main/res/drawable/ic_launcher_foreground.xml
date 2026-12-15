@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A touchpad split down the middle, with the two click areas along the bottom. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Pad outline -->
+    <path
+        android:pathData="M38,26 H70 A6,6 0 0 1 76,32 V76 A6,6 0 0 1 70,82 H38 A6,6 0 0 1 32,76 V32 A6,6 0 0 1 38,26 Z"
+        android:strokeWidth="3"
+        android:strokeColor="#FFECEFF1" />
+
+    <!-- Centre line through the move area -->
+    <path
+        android:pathData="M54,31 V63"
+        android:strokeLineCap="round"
+        android:strokeWidth="2"
+        android:strokeColor="#FFECEFF1" />
+
+    <!-- Left and right click areas -->
+    <path
+        android:fillColor="#FF26C6DA"
+        android:pathData="M38,67 H51 A1.5,1.5 0 0 1 52.5,68.5 V76.5 A1.5,1.5 0 0 1 51,78 H38 A1.5,1.5 0 0 1 36.5,76.5 V68.5 A1.5,1.5 0 0 1 38,67 Z" />
+    <path
+        android:fillColor="#FF26C6DA"
+        android:pathData="M57,67 H70 A1.5,1.5 0 0 1 71.5,68.5 V76.5 A1.5,1.5 0 0 1 70,78 H57 A1.5,1.5 0 0 1 55.5,76.5 V68.5 A1.5,1.5 0 0 1 57,67 Z" />
+</vector>

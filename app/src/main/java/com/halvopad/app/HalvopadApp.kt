@@ -1,0 +1,65 @@
+package com.halvopad.app
+
+import android.app.Activity
+import android.app.Application
+import android.os.Build
+import android.os.Bundle
+import com.halvopad.app.bt.HidMouse
+import com.halvopad.app.ui.AppLog
+import com.halvopad.app.ui.SettingsStore
+
+/**
+ * Holds the one [HidMouse] and the settings for the whole app, and tells the mouse when
+ * Halvopad comes on screen or leaves it (any of its screens counts).
+ */
+class HalvopadApp : Application() {
+
+    lateinit var settings: SettingsStore
+        private set
+
+    lateinit var mouse: HidMouse
+        private set
+
+    private var screensStarted = 0
+
+    override fun onCreate() {
+        super.onCreate()
+        AppLog.i(
+            "Halvopad ${BuildConfig.VERSION_NAME} started on ${phoneName()}, " +
+                "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})"
+        )
+        settings = SettingsStore(this)
+        mouse = HidMouse(this, settings, AppLog::i)
+        registerActivityLifecycleCallbacks(OnScreenTracker())
+    }
+
+    private inner class OnScreenTracker : ActivityLifecycleCallbacks {
+        override fun onActivityStarted(activity: Activity) {
+            if (screensStarted++ == 0) {
+                AppLog.i("Halvopad is on screen")
+                mouse.setOnScreen(true)
+            }
+        }
+
+        override fun onActivityStopped(activity: Activity) {
+            if (--screensStarted == 0) {
+                AppLog.i("Halvopad left the screen")
+                mouse.setOnScreen(false)
+            }
+        }
+
+        override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
+        override fun onActivityResumed(activity: Activity) = Unit
+        override fun onActivityPaused(activity: Activity) = Unit
+        override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
+        override fun onActivityDestroyed(activity: Activity) = Unit
+    }
+
+    companion object {
+        fun phoneName(): String {
+            val maker = Build.MANUFACTURER.replaceFirstChar { it.uppercase() }
+            return if (Build.MODEL.startsWith(Build.MANUFACTURER, ignoreCase = true)) Build.MODEL
+            else "$maker ${Build.MODEL}"
+        }
+    }
+}
