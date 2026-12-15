@@ -84,20 +84,35 @@ class ConnectionTest {
     }
 
     @Test
-    fun `NO when registerApp returns false`() {
+    fun `registerApp refused means another app holds controller mode - an error to retry, not NO`() {
         val state = run(ProfileRequested, ProfileArrived, RegisterRefused)
-        assertEquals(Support.NO, state.support)
+        assertEquals(ERROR, state.phase)
+        assertEquals(Support.CANNOT_CHECK, state.support)
         assertTrue(state.message.contains("registerApp"))
+        assertTrue(state.message.contains("Another app"))
+        assertTrue(state.message.contains("Try again"))
     }
 
     @Test
-    fun `NO when the registration callback says not registered`() {
-        assertEquals(Support.NO, run(ProfileRequested, ProfileArrived, Registered(false)).support)
+    fun `registration rejected in the callback is also another app, not NO`() {
+        val state = run(ProfileRequested, ProfileArrived, Registered(false))
+        assertEquals(ERROR, state.phase)
+        assertEquals(Support.CANNOT_CHECK, state.support)
     }
 
     @Test
-    fun `NO when registration is never confirmed`() {
-        assertEquals(Support.NO, run(ProfileRequested, ProfileArrived, RegisterTimedOut).support)
+    fun `registration never confirmed is an error to retry, not NO`() {
+        val state = run(ProfileRequested, ProfileArrived, RegisterTimedOut)
+        assertEquals(ERROR, state.phase)
+        assertEquals(Support.CANNOT_CHECK, state.support)
+    }
+
+    @Test
+    fun `after the other app lets go, trying again registers and gives YES`() {
+        val busy = run(ProfileRequested, ProfileArrived, RegisterRefused)
+        val again = run(RegisterRequested, Registered(true), from = busy)
+        assertEquals(READY, again.phase)
+        assertEquals(Support.YES, again.support)
     }
 
     @Test

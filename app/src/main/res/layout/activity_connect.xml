@@ -100,6 +100,18 @@
                         android:visibility="gone" />
                 </LinearLayout>
 
+                <!-- Shown when ZORIN (or another Bluetooth controller app) is installed. -->
+                <TextView
+                    android:id="@+id/other_apps_note"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:background="@color/surface"
+                    android:padding="12dp"
+                    android:textColor="@color/waiting"
+                    android:textSize="14sp"
+                    android:visibility="gone" />
+
                 <!-- Pairing -->
                 <TextView
                     style="@style/SectionTitle"
@@ -120,6 +132,56 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
                     android:text="@string/make_visible" />
+
+                <TextView
+                    android:id="@+id/visible_state"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="@string/windows_tip"
+                    android:textColor="@color/waiting"
+                    android:textSize="14sp" />
+
+                <!-- Pairing from the phone -->
+                <TextView
+                    style="@style/SectionTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/find_title" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/find_help"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="14sp" />
+
+                <Button
+                    android:id="@+id/find_button"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="@string/find_pc" />
+
+                <TextView
+                    android:id="@+id/find_status"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="14sp"
+                    android:visibility="gone" />
+
+                <LinearLayout
+                    android:id="@+id/found_list"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
 
                 <!-- Paired devices -->
                 <TextView

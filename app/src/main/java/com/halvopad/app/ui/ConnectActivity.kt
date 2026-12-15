@@ -19,6 +19,9 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import android.provider.Settings
 import android.view.Gravity
 import android.view.View
@@ -30,6 +33,7 @@ import android.widget.Toast
 import com.halvopad.app.HalvopadApp
 import com.halvopad.app.R
 import com.halvopad.app.bt.HidMouse
+import com.halvopad.app.bt.PcFinder
 import com.halvopad.app.core.BluetoothNaming
 import com.halvopad.app.core.Buttons
 import com.halvopad.app.core.LinkPhase
@@ -64,6 +68,11 @@ class ConnectActivity : Activity() {
     private lateinit var retryButton: Button
     private lateinit var pairHelp: TextView
     private lateinit var visibleButton: Button
+    private lateinit var visibleState: TextView
+    private lateinit var findButton: Button
+    private lateinit var findStatus: TextView
+    private lateinit var foundList: LinearLayout
+    private lateinit var finder: PcFinder
     private lateinit var pairedList: LinearLayout
     private lateinit var pairedEmpty: TextView
     private lateinit var disconnectButton: Button
@@ -73,6 +82,22 @@ class ConnectActivity : Activity() {
 
     private var askedForPermission = false
     private var permissionBlocked = false
+
+    /** A note under "Find my PC" (for example: Location is off), or null. */
+    private var findMessage: String? = null
+
+    /** Other Bluetooth controller apps installed (ZORIN); they clash with Halvopad. */
+    private var otherApps: List<String> = emptyList()
+
+    /** When "Make phone visible" ends (uptime ms), for the countdown; 0 if unknown. */
+    private var visibleUntil = 0L
+    private val main = Handler(Looper.getMainLooper())
+    private val visibleTicker = object : Runnable {
+        override fun run() {
+            refreshVisibility()
+            if (isVisibleNow()) main.postDelayed(this, 1_000)
+        }
+    }
 
     private val stateListener: (LinkState) -> Unit = { refresh() }
     private val logListener: (String) -> Unit = { line -> appendLogLine(line) }
@@ -104,6 +129,10 @@ class ConnectActivity : Activity() {
         retryButton = findViewById(R.id.retry_button)
         pairHelp = findViewById(R.id.pair_help)
         visibleButton = findViewById(R.id.visible_button)
+        visibleState = findViewById(R.id.visible_state)
+        findButton = findViewById(R.id.find_button)
+        findStatus = findViewById(R.id.find_status)
+        foundList = findViewById(R.id.found_list)
         pairedList = findViewById(R.id.paired_list)
         pairedEmpty = findViewById(R.id.paired_empty)
         disconnectButton = findViewById(R.id.disconnect_button)
@@ -116,6 +145,8 @@ class ConnectActivity : Activity() {
         grantButton.setOnClickListener { onGrantClicked() }
         retryButton.setOnClickListener { mouse.reset() }
         visibleButton.setOnClickListener { makeVisible() }
+        finder = PcFinder(this, AppLog::i, onChange = { refresh() }, onPaired = ::connectAfterPairing)
+        findButton.setOnClickListener { findMyPc() }
         disconnectButton.setOnClickListener {
             AppLog.i("Disconnect tapped")
             mouse.disconnect()
@@ -153,18 +184,24 @@ class ConnectActivity : Activity() {
             bluetoothReceiver,
             IntentFilter().apply {
                 addAction(BluetoothAdapter.ACTION_STATE_CHANGED)
+                addAction(BluetoothAdapter.ACTION_SCAN_MODE_CHANGED)
                 addAction(BluetoothDevice.ACTION_BOND_STATE_CHANGED)
             },
         )
+        finder.register()
+        otherApps = OtherControllerApps.installed(this)
         mouse.addListener(stateListener)
         if (HidMouse.hasConnectPermission(this)) permissionBlocked = false
         if (!askedForPermission) askForPermissionsIfNeeded()
         mouse.start()
         refresh()
+        visibleTicker.run()
     }
 
     override fun onStop() {
         unregisterReceiver(bluetoothReceiver)
+        finder.unregister()
+        main.removeCallbacks(visibleTicker)
         mouse.removeListener(stateListener)
         super.onStop()
     }
@@ -185,7 +222,11 @@ class ConnectActivity : Activity() {
     /** Android 12+: one "Nearby devices" dialog covers both permissions. */
     private fun askForPermissionsIfNeeded() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
-        val missing = listOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_ADVERTISE)
+        val missing = listOf(
+            Manifest.permission.BLUETOOTH_CONNECT,
+            Manifest.permission.BLUETOOTH_ADVERTISE,
+            Manifest.permission.BLUETOOTH_SCAN,
+        )
             .filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
         if (missing.isEmpty()) return
         askedForPermission = true
@@ -230,6 +271,18 @@ class ConnectActivity : Activity() {
                     )
                 }
                 mouse.start()
+            }
+            REQUEST_SCAN -> {
+                if (PcFinder.hasScanPermission(this)) {
+                    findMyPc()
+                } else {
+                    AppLog.i("Search permission denied")
+                    findMessage = getString(
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) R.string.find_status_permission
+                        else R.string.find_status_location_permission
+                    )
+                    if (!shouldShowRequestPermissionRationale(PcFinder.scanPermission)) openAppSettings()
+                }
             }
             REQUEST_ADVERTISE -> {
                 if (HidMouse.hasAdvertisePermission(this)) {
@@ -279,6 +332,130 @@ class ConnectActivity : Activity() {
             AppLog.i("Make visible: declined")
         } else {
             AppLog.i("Phone is visible for $resultCode s. Now add it on the PC.")
+            visibleUntil = SystemClock.uptimeMillis() + resultCode * 1_000L
+            main.removeCallbacks(visibleTicker)
+            visibleTicker.run()
+        }
+    }
+
+    // ---- pairing from the phone --------------------------------------------------------------
+
+    private fun findMyPc() {
+        when (finder.blocker()) {
+            PcFinder.Blocker.PERMISSION -> {
+                AppLog.i("Asking for permission to search for nearby devices")
+                requestPermissions(arrayOf(PcFinder.scanPermission), REQUEST_SCAN)
+                return
+            }
+            PcFinder.Blocker.LOCATION_OFF -> {
+                AppLog.i("Cannot search: Location is off (Android 9-11 needs it)")
+                findMessage = getString(R.string.find_status_location)
+                refresh()
+                try {
+                    startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+                } catch (e: ActivityNotFoundException) {
+                    AppLog.i("No Location settings screen: ${e.message}")
+                }
+                return
+            }
+            PcFinder.Blocker.NO_BLUETOOTH -> return
+            null -> Unit
+        }
+        AppLog.i("Find my PC tapped")
+        findMessage = null
+        finder.start()
+    }
+
+    /** Paired from the phone: give the PC a moment to read the mouse, then connect. */
+    private fun connectAfterPairing(device: BluetoothDevice) {
+        main.postDelayed({
+            if (mouse.state.canConnect) {
+                AppLog.i("Connecting to the PC just paired from the phone")
+                mouse.connect(device)
+            }
+        }, CONNECT_AFTER_PAIRING_MS)
+    }
+
+    private fun showFindStatus(text: String?) {
+        findStatus.text = text
+        findStatus.visibility = if (text == null) View.GONE else View.VISIBLE
+    }
+
+    private fun refreshFinder(state: LinkState) {
+        val ready = state.phase == LinkPhase.READY
+        val pairing = finder.pairingWith != null
+        findButton.isEnabled = ready && !finder.searching && !pairing
+        findButton.setText(if (finder.searching) R.string.find_searching else R.string.find_pc)
+        val results = finder.results
+        showFindStatus(
+            when {
+                pairing -> getString(R.string.find_status_pairing)
+                finder.searching -> getString(R.string.find_status_searching)
+                finder.searched && results.isEmpty() -> getString(R.string.find_status_none)
+                else -> findMessage
+            }
+        )
+        foundList.removeAllViews()
+        for (pc in results) foundList.addView(foundRow(pc.address, pc.name, pc.isComputer, ready && !pairing))
+    }
+
+    private fun foundRow(address: String, name: String?, isComputer: Boolean, enabled: Boolean): View {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(4), 0, dp(4))
+        }
+        row.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            addView(TextView(context).apply {
+                text = name ?: address
+                setTextColor(getColor(R.color.text_primary))
+                textSize = 15f
+            })
+            addView(TextView(context).apply {
+                text = getString(if (isComputer) R.string.paired_computer else R.string.paired_other)
+                setTextColor(getColor(R.color.text_secondary))
+                textSize = 13f
+            })
+        })
+        row.addView(Button(this).apply {
+            setText(R.string.pair)
+            isEnabled = enabled
+            setOnClickListener {
+                AppLog.i("Pair tapped for ${name ?: address}")
+                finder.pair(address)
+            }
+        })
+        return row
+    }
+
+    // ---- visibility --------------------------------------------------------------------------
+
+    private fun isVisibleNow(): Boolean {
+        val bt = adapter ?: return false
+        return try {
+            bt.isEnabled && bt.scanMode == BluetoothAdapter.SCAN_MODE_CONNECTABLE_DISCOVERABLE
+        } catch (e: SecurityException) {
+            false
+        }
+    }
+
+    private fun refreshVisibility() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !PcFinder.hasScanPermission(this)) {
+            visibleState.visibility = View.GONE // reading the visibility needs the search permission
+            return
+        }
+        visibleState.visibility = View.VISIBLE
+        if (isVisibleNow()) {
+            val left = ((visibleUntil - SystemClock.uptimeMillis()) / 1000).toInt()
+            visibleState.text =
+                if (left > 0) getString(R.string.visible_for, "%d:%02d".format(left / 60, left % 60))
+                else getString(R.string.visible_now)
+            visibleState.setTextColor(getColor(R.color.yes))
+        } else {
+            visibleState.text = getString(R.string.not_visible)
+            visibleState.setTextColor(getColor(R.color.text_secondary))
         }
     }
 
@@ -334,7 +511,18 @@ class ConnectActivity : Activity() {
         statusDetail.text = when {
             !hasPermission && permissionBlocked -> getString(R.string.permission_blocked_help)
             state.phase == LinkPhase.CONNECTED -> state.message + "\n" + getString(R.string.connected_check)
+            state.phase == LinkPhase.ERROR && otherApps.isNotEmpty() ->
+                state.message + "\n\n" + getString(R.string.other_apps_busy, otherApps.joinToString(" and "))
             else -> state.message
+        }
+
+        findViewById<TextView>(R.id.other_apps_note).apply {
+            if (otherApps.isEmpty()) {
+                visibility = View.GONE
+            } else {
+                text = getString(R.string.other_apps_note, otherApps.joinToString(" and "))
+                visibility = View.VISIBLE
+            }
         }
 
         grantButton.visibility = if (hasPermission) View.GONE else View.VISIBLE
@@ -349,6 +537,8 @@ class ConnectActivity : Activity() {
 
         pairHelp.text = getString(R.string.pair_help, phoneBluetoothName(bt, hasPermission))
         visibleButton.isEnabled = state.phase == LinkPhase.READY
+        refreshVisibility()
+        refreshFinder(state)
 
         refreshPairedList(state, bt, hasPermission)
         disconnectButton.isEnabled = state.canDisconnect
@@ -384,7 +574,11 @@ class ConnectActivity : Activity() {
                 textSize = 15f
             })
             addView(TextView(context).apply {
-                text = getString(if (knowsMouse) R.string.paired_ok else R.string.paired_old, kind)
+                text = when {
+                    knowsMouse -> getString(R.string.paired_ok, kind)
+                    otherApps.isNotEmpty() -> getString(R.string.paired_old_other, kind, otherApps.joinToString(" or "))
+                    else -> getString(R.string.paired_old, kind)
+                }
                 setTextColor(getColor(if (knowsMouse) R.color.text_secondary else R.color.waiting))
                 textSize = 13f
             })
@@ -445,7 +639,10 @@ class ConnectActivity : Activity() {
         AppLog.i("Pointer-not-moving help opened")
         AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
             .setTitle(R.string.repair_title)
-            .setMessage(R.string.repair_message)
+            .setMessage(
+                getString(R.string.repair_message) +
+                    otherApps.joinToString("") { getString(R.string.repair_other_app, it) }
+            )
             .setPositiveButton(R.string.repair_open_bluetooth) { _, _ ->
                 try {
                     startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
@@ -487,6 +684,8 @@ class ConnectActivity : Activity() {
         const val REQUEST_START = 1
         const val REQUEST_ADVERTISE = 2
         const val REQUEST_VISIBLE = 3
+        const val REQUEST_SCAN = 4
+        const val CONNECT_AFTER_PAIRING_MS = 1_500L
         const val VISIBLE_SECONDS = 120
         const val KEY_ASKED = "askedForPermission"
         const val KEY_BLOCKED = "permissionBlocked"

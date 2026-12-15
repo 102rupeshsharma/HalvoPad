@@ -151,18 +151,14 @@ object Connection {
 
             LinkEvent.RegisterRefused ->
                 if (s.phase == LinkPhase.REGISTERING) {
-                    failed(
-                        s,
-                        "Android refused to register the phone as a mouse (registerApp returned false). " +
-                            "Another app may be using Bluetooth mouse or keyboard mode.",
-                    )
+                    busy(s, "Android refused to register the mouse (registerApp returned false).")
                 } else s
 
             is LinkEvent.Registered -> registered(s, e.registered)
 
             LinkEvent.RegisterTimedOut ->
                 if (s.phase == LinkPhase.REGISTERING) {
-                    failed(s, "Registration was never confirmed (waited ${REGISTER_TIMEOUT_MS / 1000} s).")
+                    busy(s, "Registration was never confirmed (waited ${REGISTER_TIMEOUT_MS / 1000} s).")
                 } else s
 
             is LinkEvent.ConnectRequested ->
@@ -210,7 +206,7 @@ object Connection {
             )
 
         !registered && s.phase == LinkPhase.REGISTERING ->
-            failed(s, "Android rejected the mouse registration (onAppStatusChanged registered=false).")
+            busy(s, "Android rejected the mouse registration (onAppStatusChanged registered=false).")
 
         // Android took the mouse away, for example because the app left the screen.
         !registered && (s.phase == LinkPhase.READY || s.canDisconnect) ->
@@ -248,6 +244,19 @@ object Connection {
                 s.to(LinkPhase.READY, "Disconnected from ${pc.name}. Ready for the PC to connect again.")
             } else s
     }
+
+    /**
+     * The profile is there, but registering failed. Android lets only one app at a time be a
+     * Bluetooth mouse, keyboard or controller, so this almost always means another app (such as
+     * the ZORIN gamepad) holds that slot. It is not proof that the phone cannot do it: an error
+     * that "Try again" can clear, never "not supported".
+     */
+    private fun busy(s: LinkState, what: String): LinkState =
+        s.to(
+            LinkPhase.ERROR,
+            "$what Another app is probably using Bluetooth controller mode (for example ZORIN). " +
+                "Close that app, then tap \"Try again\".",
+        )
 
     /** Before the first registration a failure means "not supported"; after it, just an error. */
     private fun failed(s: LinkState, reason: String): LinkState =

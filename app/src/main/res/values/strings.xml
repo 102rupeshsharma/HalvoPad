@@ -43,7 +43,7 @@
     <string name="make_visible">Make phone visible</string>
 
     <string name="paired_title">Paired devices</string>
-    <string name="paired_empty">No paired devices yet. Pair from the PC first (see above).</string>
+    <string name="paired_empty">No paired devices yet. Pair in one of the two ways above.</string>
     <string name="paired_computer">Computer</string>
     <string name="paired_other">Other device</string>
     <string name="paired_ok">%1$s · paired with Halvopad</string>
@@ -53,6 +53,29 @@
     <string name="repair_title">Connected, but no mouse on the PC?</string>
     <string name="repair_message">The PC was paired with this phone before Halvopad was ready, so Windows does not know the phone can be a mouse. It only reads that while pairing. Pair again:\n\n1. On the PC: Settings → Bluetooth &amp; devices → find this phone (or Halvopad) → ⋯ → Remove device.\n\n2. On the phone: tap \"Open Bluetooth settings\" below, tap ⚙ next to the PC, then Forget (or Unpair).\n\n3. Back in Halvopad: Connect → \"Make phone visible\". On the PC: Add device → Bluetooth → pick \"Halvopad\".\n\nWindows then installs the mouse by itself, and the pointer moves.</string>
     <string name="repair_open_bluetooth">Open Bluetooth settings</string>
+
+    <!-- Other Bluetooth controller apps (ZORIN) -->
+    <string name="other_apps_note">%1$s is installed. It makes the phone a Bluetooth controller too, so:\n\n• Only one of them works at a time. Close %1$s (swipe it away in recent apps) before using Halvopad.\n\n• A PC remembers the phone as the app it was paired with. A PC paired with %1$s sees the phone as the %1$s gamepad and ignores Halvopad\'s mouse. To use Halvopad with that PC, remove the pairing on the PC and the phone and pair again with Halvopad. To go back to %1$s on that PC, pair again with %1$s.</string>
+    <string name="other_apps_busy">%1$s is installed: close it (swipe it away in recent apps), then tap \"Try again\".</string>
+    <string name="paired_old_other">%1$s · paired before Halvopad was ready, maybe by %2$s. If the pointer does not move on the PC, pair again.</string>
+    <string name="repair_other_app">\n\nUsed %1$s with this PC? Then Windows knows the phone as the %1$s gamepad, and that is why the mouse does not move. After pairing with Halvopad, %1$s needs pairing again to work on this PC.</string>
+
+    <!-- Visibility and pairing from the phone -->
+    <string name="visible_for">● Visible to PCs for %1$s</string>
+    <string name="visible_now">● Visible to PCs now</string>
+    <string name="not_visible">Not visible to PCs. Tap \"Make phone visible\" before adding it on the PC.</string>
+    <string name="windows_tip">PC does not list Halvopad? On Windows 11: Settings → Bluetooth &amp; devices → Devices → \"Bluetooth devices discovery\" → Advanced. With \"Default\", Windows hides phones. Or pair from this phone below.</string>
+    <string name="find_title">Or pair from this phone</string>
+    <string name="find_help">On the PC open Settings → Bluetooth &amp; devices and keep that page open (Windows can only be found then). Tap \"Find my PC\", tap your PC, and accept the pairing on the phone and on the PC. Halvopad then connects by itself. A PC still listed under Paired devices does not show up here: forget it first (see \"Pointer not moving on the PC?\").</string>
+    <string name="find_pc">Find my PC</string>
+    <string name="find_searching">Searching… (about 12 seconds)</string>
+    <string name="find_status_searching">Searching for nearby PCs… Keep the PC\'s Bluetooth settings page open.</string>
+    <string name="find_status_none">No PC found. On the PC open Settings → Bluetooth &amp; devices, keep it open, and tap \"Find my PC\" again.</string>
+    <string name="find_status_pairing">Pairing… Accept on the phone and on the PC (check that both show the same number).</string>
+    <string name="find_status_permission">Allow \"Nearby devices\" so Halvopad can search.</string>
+    <string name="find_status_location">Turn on Location: Android 9–11 only searches for Bluetooth devices with Location on.</string>
+    <string name="find_status_location_permission">Allow location: Android 9–11 needs it to search for Bluetooth devices. Halvopad does not use your location.</string>
+    <string name="pair">Pair</string>
     <string name="repair_close">Close</string>
     <string name="connect">Connect</string>
     <string name="connected">Connected</string>

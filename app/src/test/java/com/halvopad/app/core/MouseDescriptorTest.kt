@@ -58,6 +58,12 @@ class MouseDescriptorTest {
     }
 
     @Test
+    fun `report ID does not clash with the ZORIN gamepad on the same phone`() {
+        assertEquals(false, MouseDescriptor.REPORT_ID in MouseDescriptor.ZORIN_REPORT_IDS)
+        assertEquals(listOf(3), walk(MouseDescriptor.bytes).reportIds)
+    }
+
+    @Test
     fun `every collection is closed`() {
         assertEquals(0, walk(MouseDescriptor.bytes).openCollections)
     }

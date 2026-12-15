@@ -10,8 +10,8 @@ android {
         applicationId = "com.halvopad.app"
         minSdk = 28 // BluetoothHidDevice does not exist below Android 9.
         targetSdk = 37
-        versionCode = 3
-        versionName = "1.0.1"
+        versionCode = 5
+        versionName = "1.0.3"
     }
 
     buildFeatures {

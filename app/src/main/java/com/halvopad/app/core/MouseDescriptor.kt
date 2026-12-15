@@ -8,7 +8,16 @@ package com.halvopad.app.core
  *   byte 1 = X, byte 2 = Y, byte 3 = wheel, each relative, -127..127
  */
 object MouseDescriptor {
-    const val REPORT_ID = 1
+    /**
+     * 3, not 1: the ZORIN gamepad app on the same phone uses report IDs 1 (input) and 2 (rumble).
+     * A PC that still knows the phone as the ZORIN gamepad then never reads Halvopad's mouse data
+     * as gamepad buttons. Windows caches the descriptor at pairing, so changing this needs pairing
+     * again.
+     */
+    const val REPORT_ID = 3
+
+    /** Report IDs the ZORIN gamepad uses; [REPORT_ID] must stay clear of them. */
+    val ZORIN_REPORT_IDS = setOf(1, 2)
 
     /** Data bytes per input report, not counting the report ID. */
     const val REPORT_SIZE_BYTES = 4

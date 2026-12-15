@@ -105,6 +105,15 @@ class SettingsAndAutoConnectTest {
         assertEquals(30_000L, AutoConnect.delayMs(500))
     }
 
+    // ---- registering again after another app (ZORIN) let go ---------------------------------
+
+    @Test
+    fun `refused registration is retried after 1, 2, 4 and 8 seconds, then it stops`() {
+        assertEquals(listOf(1_000L, 2_000L, 4_000L, 8_000L), (0 until 4).map { RegisterRetry.delayMs(it) })
+        assertEquals(null, RegisterRetry.delayMs(RegisterRetry.MAX_TRIES))
+        assertEquals(null, RegisterRetry.delayMs(-1))
+    }
+
     // ---- interruptions (PLAN.md Phase 5), as connection states ------------------------------
 
     private val pc = Pc("DESKTOP-1", "AA:BB")

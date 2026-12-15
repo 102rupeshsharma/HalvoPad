@@ -19,8 +19,24 @@
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE" />
 
+    <!-- "Find my PC" (pairing from the phone). Android 12+: BLUETOOTH_SCAN, never used for
+         location. Android 9-11: searching for Bluetooth devices needs location permission. -->
+    <uses-permission
+        android:name="android.permission.BLUETOOTH_SCAN"
+        android:usesPermissionFlags="neverForLocation"
+        tools:targetApi="s" />
+    <uses-permission
+        android:name="android.permission.ACCESS_FINE_LOCATION"
+        android:maxSdkVersion="30" />
+
     <!-- The short vibration when a click area is pressed. -->
     <uses-permission android:name="android.permission.VIBRATE" />
+
+    <!-- Other apps that also make the phone a Bluetooth controller (only one can at a time).
+         Listed so Halvopad can see whether they are installed and explain the clash. -->
+    <queries>
+        <package android:name="com.ps2gamepad" /> <!-- ZORIN gamepad -->
+    </queries>
 
     <application
         android:name=".HalvopadApp"

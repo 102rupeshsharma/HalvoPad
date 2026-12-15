@@ -30,6 +30,7 @@ import com.halvopad.app.core.MouseReport
 import com.halvopad.app.core.MouseSink
 import com.halvopad.app.core.Pc
 import com.halvopad.app.core.PcMemory
+import com.halvopad.app.core.RegisterRetry
 import com.halvopad.app.core.ReportMerger
 import com.halvopad.app.core.TimedReport
 import java.util.concurrent.atomic.AtomicBoolean
@@ -85,6 +86,8 @@ class HidMouse(
     private var connectTimeout: Runnable? = null
     private var autoConnectTry: Runnable? = null
     private var autoConnectFailures = 0
+    private var registerRetry: Runnable? = null
+    private var registerTries = 0
 
     /** Where the sender thread sends to; null when no PC is connected. */
     @Volatile
@@ -149,13 +152,7 @@ class HidMouse(
         }
     }
 
-    private fun deviceFrom(intent: Intent): BluetoothDevice? =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE, BluetoothDevice::class.java)
-        } else {
-            @Suppress("DEPRECATION")
-            intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE)
-        }
+    private fun deviceFrom(intent: Intent): BluetoothDevice? = intent.bluetoothDevice()
 
     // ---- listeners ---------------------------------------------------------------------------
 
@@ -175,6 +172,7 @@ class HidMouse(
      */
     fun setOnScreen(onScreen: Boolean) {
         if (onScreen) {
+            registerTries = 0
             autoConnectFailures = 0
             start()
         } else {
@@ -214,6 +212,7 @@ class HidMouse(
     /** "Try again": forget everything, including a "not supported" answer, and start over. */
     fun reset() {
         log("Try again")
+        registerTries = 0
         release("restarting")
         on(LinkEvent.Reset)
         start()
@@ -450,7 +449,35 @@ class HidMouse(
             memory.autoConnect = true
         }
         if (before.phase == LinkPhase.CONNECTING && after.phase == LinkPhase.READY) autoConnectFailures++
+        if (before.phase == LinkPhase.REGISTERING && after.phase == LinkPhase.READY) registerTries = 0
+        if (before.phase == LinkPhase.REGISTERING && after.phase == LinkPhase.ERROR) scheduleRegisterRetry()
         scheduleAutoConnect()
+    }
+
+    /**
+     * Registering was refused, most likely because another controller app (ZORIN) has not let
+     * go yet. Try again a moment later, a few times (see [RegisterRetry]).
+     */
+    private fun scheduleRegisterRetry() {
+        cancel(registerRetry)
+        registerRetry = null
+        val delay = RegisterRetry.delayMs(registerTries)
+        if (delay == null) {
+            log("Registering still refused after ${RegisterRetry.MAX_TRIES} tries. Close the other app, then tap Try again.")
+            return
+        }
+        registerTries++
+        log("Registering again in ${delay / 1000} s (another app may still be letting go), try $registerTries of ${RegisterRetry.MAX_TRIES}")
+        registerRetry = timeout(delay) {
+            registerRetry = null
+            val proxy = hid
+            if (!wanted || state.phase != LinkPhase.ERROR || proxy == null) return@timeout
+            if (registerCalled) {
+                log("unregisterApp before trying again returned ${proxy.unregisterApp()}")
+                registerCalled = false
+            }
+            register(proxy)
+        }
     }
 
     private fun scheduleAutoConnect() {
@@ -564,6 +591,8 @@ class HidMouse(
         cancel(connectTimeout)
         cancel(autoConnectTry)
         autoConnectTry = null
+        cancel(registerRetry)
+        registerRetry = null
     }
 
     private fun closeProxy(proxy: BluetoothProfile) {

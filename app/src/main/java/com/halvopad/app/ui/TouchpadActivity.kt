@@ -173,7 +173,11 @@ class TouchpadActivity : Activity() {
 
     private fun askForPermissionsOnce() {
         if (askedForPermission || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
-        val missing = listOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_ADVERTISE)
+        val missing = listOf(
+            Manifest.permission.BLUETOOTH_CONNECT,
+            Manifest.permission.BLUETOOTH_ADVERTISE,
+            Manifest.permission.BLUETOOTH_SCAN,
+        )
             .filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
         if (missing.isEmpty()) return
         askedForPermission = true
